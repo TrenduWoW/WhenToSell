@@ -50,11 +50,17 @@ local function newTooltip(name)
   return { AddLine = function(self, t) out(name .. " | " .. tostring(t)) end,
     AddDoubleLine = function(self, a, b) out(name .. " | " .. tostring(a) .. " <> " .. tostring(b)) end,
     Show = function() end, IsShown = function() return true end, IsForbidden = function() return false end,
-    GetOwner = function() return nil end, GetItem = function() return nil end }
+    GetOwner = function() return OWNER end, GetItem = function() return nil end,
+    SetOwner = function() end, ClearAllPoints = function() end, SetPoint = function() end, GetTop = function() return 300 end,
+    Hide = function() out(name .. " HIDE") end, hooks = {},
+    HookScript = function(self, k, fn) self.hooks[k] = fn end }
 end
+UIParent = { GetHeight = function() return 768 end }
 GameTooltip = newTooltip("TT"); ItemRefTooltip = newTooltip("REF")
+ONENTER = 0
+OWNER = { GetScript = function() return function() ONENTER = ONENTER + 1 end end }
 local handlers = {}
-CreateFrame = function() local f = {}; f.RegisterEvent = function() end; f.SetScript = function(self, k, fn) handlers[k] = fn end; return f end
+CreateFrame = function(kind) if kind == "GameTooltip" then return newTooltip("WHY") end; local f = {}; f.RegisterEvent = function() end; f.SetScript = function(self, k, fn) handlers[k] = fn end; return f end
 FIRE = function(ev, ...) handlers.OnEvent(nil, ev, ...) end
 BAGS = { [0] = { {itemID=2775, isBound=false, quality=1, stackCount=12, hyperlink="[Mineral de plata]"},
                  {itemID=2318, isBound=false, quality=1, stackCount=20, hyperlink="[Cuero ligero]"},
@@ -132,10 +138,26 @@ def test_shift_reasons_and_bags():
     _, do = make(local_updated=NOW - 3600)
     do("FIRE('PLAYER_LOGIN')")
     out = do("SHIFT = true; POSTCALL(GameTooltip, {id = 2318}); SHIFT = false")
-    assert "Mantén Mayús" not in out and len(out.splitlines()) >= 5
+    assert len([x for x in out.splitlines() if x.startswith("WHY |")]) >= 2
+    link = do("POSTCALL(ItemRefTooltip, {id = 2318})")
+    assert "Mantén Mayús" not in link and len(link.splitlines()) >= 5
     bags = do("SlashCmdList.WHENTOSELL('')")
     assert "[Mineral de plata] x12" in bags and "[Cuero ligero] x20" in bags
     assert "Piedra de hogar" not in bags and "1 objeto sin datos" in bags
+
+
+def test_shift_never_touches_the_games_buttons():
+    """Volver a llamar al OnEnter de un botón de las barras lo contamina y el juego da errores sin parar."""
+    lua, do = make(local_updated=NOW - 3600)
+    do("FIRE('PLAYER_LOGIN')")
+    press, release = "FIRE('MODIFIER_STATE_CHANGED', 'LSHIFT', 1)", "FIRE('MODIFIER_STATE_CHANGED', 'LSHIFT', 0)"
+    assert do(press) == ""   # un hechizo o un botón: no hay objeto, no se hace nada
+    do("POSTCALL(GameTooltip, {id = 2318})")
+    assert "WHY |" in do(press)
+    assert "WHY HIDE" in do(release)
+    do("GameTooltip.hooks.OnTooltipCleared()")
+    assert "WHY |" not in do(press)
+    assert lua.globals().ONENTER == 0
 
 
 def test_week_edges():

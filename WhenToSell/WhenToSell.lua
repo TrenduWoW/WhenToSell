@@ -259,6 +259,50 @@ end
 
 -- ===== Tooltip =====
 
+-- El porqué sale en un cuadro propio, encima o debajo del tooltip del juego. No se vuelve a llamar al OnEnter de lo
+-- que hay bajo el ratón: si es un botón de las barras o un hechizo, el juego lo da por modificado por un addon
+-- ("taint") y sus tiempos de reutilización fallan sin parar.
+local whyTip
+local currentID   -- el objeto que enseña ahora GameTooltip, si tiene datos
+
+local function AddReasons(tt, e, w, h)
+    for _, line in ipairs((Reasons(e, w, h))) do tt:AddLine(line, 0.8, 0.8, 0.8, true) end
+    if e.t and abs(e.t) >= 10 then
+        tt:AddLine(format("Tendencia: esta semana está un %s frente a la anterior.", Signed(e.t)), 0.8, 0.8, 0.8, true)
+    end
+end
+
+local function HideWhy()
+    if whyTip then whyTip:Hide() end
+end
+
+local function ShowWhy()
+    local e = currentID and Entry(currentID)
+    if not e or not GameTooltip:IsShown() then return HideWhy() end
+    if not whyTip then
+        whyTip = CreateFrame("GameTooltip", "WhenToSellWhyTooltip", UIParent, "GameTooltipTemplate")
+    end
+    whyTip:SetOwner(UIParent, "ANCHOR_NONE")
+    whyTip:ClearAllPoints()
+    local top = GameTooltip:GetTop()
+    if type(top) == "number" and top > UIParent:GetHeight() * 0.7 then
+        whyTip:SetPoint("TOPRIGHT", GameTooltip, "BOTTOMRIGHT", 0, -2)
+    else
+        whyTip:SetPoint("BOTTOMRIGHT", GameTooltip, "TOPRIGHT", 0, 2)
+    end
+    whyTip:AddLine(C_TITLE .. "WhenToSell: por qué|r")
+    local w, h = NowUTC()
+    AddReasons(whyTip, e, w, h)
+    whyTip:Show()
+end
+
+local function ForgetItem()
+    currentID = nil
+    HideWhy()
+end
+GameTooltip:HookScript("OnTooltipCleared", ForgetItem)
+GameTooltip:HookScript("OnHide", ForgetItem)
+
 local function AddToTooltip(tt, id)
     local e = Entry(id)
     if not e then return end
@@ -277,20 +321,20 @@ local function AddToTooltip(tt, id)
     if scan and e.m and e.m > 0 then
         tt:AddDoubleLine("Tu último escaneo", Money(scan) .. " (" .. Signed((scan / e.m - 1) * 100) .. ")", 1, 1, 1, 1, 1, 1)
     end
-    if IsShiftKeyDown and IsShiftKeyDown() then
-        local list = Reasons(e, w, h)
-        for _, line in ipairs(list) do tt:AddLine(line, 0.8, 0.8, 0.8, true) end
-        if e.t and abs(e.t) >= 10 then
-            tt:AddLine(format("Tendencia: esta semana está un %s frente a la anterior.", Signed(e.t)), 0.8, 0.8, 0.8, true)
-        end
-    else
+    if tt == GameTooltip then
         tt:AddLine(C_GREY .. "Mantén Mayús para ver por qué|r")
+    else
+        AddReasons(tt, e, w, h)   -- un enlace del chat: se queda abierto, así que el porqué va dentro
     end
     local age = AgeDays()
     if age and age >= 4 then
         tt:AddLine(format("Datos de hace %d días (%s)", floor(age), Source()), 1, 0.4, 0.4)
     end
     tt:Show()
+    if tt == GameTooltip then
+        currentID = id
+        if IsShiftKeyDown and IsShiftKeyDown() then ShowWhy() end
+    end
 end
 
 local function ItemIDFromTooltip(tt, data)
@@ -311,14 +355,6 @@ if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and
 else
     GameTooltip:HookScript("OnTooltipSetItem", function(tt) OnTooltipItem(tt) end)
     ItemRefTooltip:HookScript("OnTooltipSetItem", function(tt) OnTooltipItem(tt) end)
-end
-
--- Al pulsar o soltar Mayús, vuelve a dibujar el tooltip del objeto que tienes debajo del ratón
-local function RefreshTooltip()
-    if not GameTooltip:IsShown() then return end
-    local owner = GameTooltip:GetOwner()
-    local onEnter = owner and owner.GetScript and owner:GetScript("OnEnter")
-    if onEnter then pcall(onEnter, owner) end
 end
 
 -- ===== Bolsas =====
@@ -498,7 +534,7 @@ local frame = CreateFrame("Frame")
 frame:RegisterEvent("PLAYER_LOGIN")
 frame:RegisterEvent("BAG_UPDATE_DELAYED")
 frame:RegisterEvent("MODIFIER_STATE_CHANGED")
-frame:SetScript("OnEvent", function(_, event, key)
+frame:SetScript("OnEvent", function(_, event, key, down)
     if event == "PLAYER_LOGIN" then
         WhenToSellDB = WhenToSellDB or {}
         WhenToSellDB.seen = WhenToSellDB.seen or {}
@@ -519,6 +555,8 @@ frame:SetScript("OnEvent", function(_, event, key)
     elseif event == "BAG_UPDATE_DELAYED" then
         if WhenToSellDB and WhenToSellDB.seen then ScanBags() end
     elseif event == "MODIFIER_STATE_CHANGED" then
-        if key == "LSHIFT" or key == "RSHIFT" then RefreshTooltip() end
+        if key == "LSHIFT" or key == "RSHIFT" then
+            if down == 1 then ShowWhy() elseif not IsShiftKeyDown() then HideWhy() end
+        end
     end
 end)
