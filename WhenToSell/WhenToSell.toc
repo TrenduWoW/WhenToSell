@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: WhenToSell
+## Notes: Shows when to sell each item at the auction house, and why, from hour-by-hour prices of the last 30 days.
+## Notes-esES: Te dice cuándo vender cada cosa en la subasta, y por qué, a partir del precio hora a hora de los últimos 30 días.
+## Author: Elfuig
+## Version: 2.0.0
+## SavedVariables: WhenToSellDB
+## OptionalDeps: Auctionator
+## IconTexture: Interface\Icons\INV_Misc_PocketWatch_01
+
+Datos.lua
+WhenToSell.lua

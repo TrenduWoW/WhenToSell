@@ -1,0 +1,61 @@
+# Cada hora: una foto de todas las subastas de WoW Forever (EU y US) con la API de Blizzard.
+# Se guarda en la release "history" del repositorio, un archivo por día: history/snap-AAAA-MM-DD.jsonl.gz
+name: Foto cada hora
+
+on:
+  schedule:
+    - cron: "7 * * * *"   # minuto 7 de cada hora (GitHub puede retrasarla unos minutos)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: history
+  cancel-in-progress: false
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: collector/requirements.txt
+      - run: pip install -r collector/requirements.txt
+
+      - name: Crear la release del historial si no existe
+        run: gh release view history >/dev/null 2>&1 || gh release create history --title "Historial de precios" --notes "Fotos hora a hora de la API de Blizzard. Las genera el workflow; no las borres." --latest=false
+
+      - name: Bajar el archivo de hoy
+        run: |
+          mkdir -p history
+          gh release download history -p "snap-$(date -u +%F).jsonl.gz" -D history || true
+
+      - name: Hacer la foto
+        working-directory: collector
+        env:
+          BLIZZARD_CLIENT_ID: ${{ secrets.BLIZZARD_CLIENT_ID }}
+          BLIZZARD_CLIENT_SECRET: ${{ secrets.BLIZZARD_CLIENT_SECRET }}
+        run: python -m wts snapshot
+
+      - name: Subirla
+        run: gh release upload history history/snap-*.jsonl.gz --clobber
+
+      - name: Borrar lo que tenga más de 30 días (condiciones de la API de Blizzard)
+        run: |
+          keep=$(python -c "import json;print(json.load(open('collector/config.json'))['keep_days'])")
+          limit=$(date -u -d "-${keep} days" +%F)
+          for f in $(gh release view history --json assets -q '.assets[].name'); do
+            case "$f" in
+              snap-*.jsonl.gz) d=$(echo "$f" | cut -c6-15) ;;
+              baseline.jsonl.gz) d=$(gh release view history --json assets -q '.assets[] | select(.name=="baseline.jsonl.gz") | .createdAt' | cut -c1-10) ;;
+              *) continue ;;
+            esac
+            if [[ "$d" < "$limit" ]]; then echo "borrando $f ($d)"; gh release delete-asset history "$f" -y; fi
+          done

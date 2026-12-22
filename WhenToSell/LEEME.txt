@@ -1,0 +1,44 @@
+WhenToSell - cuándo vender cada cosa en la subasta (WoW Forever)
+==================================================================
+
+Te dice, al pasar el ratón por un objeto, si ahora es buen momento para
+venderlo en la subasta, cuál será el mejor momento de las próximas 48 horas
+y por qué. Usa el historial de precios hora a hora de WoWAuctions.net.
+
+INSTALAR
+--------
+1. Descomprime el .zip dentro de la carpeta de addons de WoW Forever, de forma
+   que quede así:
+      ...\World of Warcraft\_forever_\Interface\AddOns\WhenToSell\WhenToSell.toc
+2. Entra al juego con tu personaje. Verás un mensaje de WhenToSell en el chat.
+3. Escribe /reload (así el addon guarda en qué subasta juegas).
+4. Abre la carpeta WhenToSell y haz doble clic en Actualizar.bat.
+   Tarda menos de un minuto. La primera vez puede preguntarte la región,
+   el modo del reino y la facción.
+5. En el juego, escribe /reload otra vez. Ya está.
+
+Si Windows avisa de que el archivo viene de internet, pulsa "Más información"
+y "Ejecutar de todas formas".
+
+USAR
+----
+- Pasa el ratón por un objeto: verás VENDE AHORA, Buen momento, Normal o Espera,
+  y el mejor momento de las próximas horas.
+- Mantén Mayús pulsado sobre el objeto para ver el porqué.
+- /wts            tus objetos de las bolsas, de mejor a peor momento para vender.
+- /wts <objeto>   su semana entera (Mayús + clic en el objeto para ponerlo en el chat).
+- /wts ayuda      todos los comandos.
+
+ACTUALIZAR LOS DATOS
+--------------------
+Ejecuta Actualizar.bat cuando quieras (por ejemplo una vez por semana) y haz
+/reload en el juego. Si los datos tienen más de 4 días, el addon te avisa,
+y si tienen más de 30 días deja de usarlos.
+Los objetos que lleves en las bolsas se añaden solos la próxima vez.
+
+CONSEJOS
+--------
+- En casi todo, el precio sube de 9:00 a 14:00 y baja de 22:00 a 1:00 (hora de España).
+- Las horas que enseña el addon son siempre las de tu PC.
+- Los picos duran 2 o 3 horas: si está en VENDE AHORA, véndelo ya.
+- Ponlo un poco por debajo del más barato y por 12 horas.

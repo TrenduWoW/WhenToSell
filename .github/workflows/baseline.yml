@@ -1,0 +1,31 @@
+# A mano, una vez: importa el historial de WoWAuctions como base (solo si tienes su permiso, ver PUBLICAR.md).
+# Se guarda como history/baseline.jsonl.gz en la release "history". Nuestras fotos mandan sobre él cuando coinciden.
+name: Importar base de WoWAuctions
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: history
+  cancel-in-progress: false
+
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r collector/requirements.txt
+      - run: gh release view history >/dev/null 2>&1 || gh release create history --title "Historial de precios" --notes "Fotos hora a hora de la API de Blizzard." --latest=false
+      - name: Importar
+        working-directory: collector
+        run: python -m wts baseline
+      - run: gh release upload history history/baseline.jsonl.gz --clobber

@@ -1,0 +1,70 @@
+{
+  "_comentario": "Configuración del recolector de WhenToSell. Ver PUBLICAR.md.",
+  "regions": [
+    "eu",
+    "us"
+  ],
+  "_days": "Las condiciones de la API de Blizzard no dejan guardar sus datos más de 30 días: se analizan los últimos 30 y se borra lo más antiguo.",
+  "days": 30,
+  "keep_days": 30,
+  "max_items_per_house": 600,
+  "max_items_stored_per_house": 2500,
+  "buyout_is_total": true,
+  "_house_map": "Id de subasta de Blizzard -> modo/facción. Sacado del foro de Blizzard (no es oficial): compruébalo con 'python -m wts verify' la primera vez. Faltan 112, 115 y 118 (Hardcore, vacías).",
+  "house_map": {
+    "110": "pvp/alliance",
+    "111": "pve/alliance",
+    "113": "pvp/horde",
+    "114": "pve/horde",
+    "116": "pvp/neutral",
+    "117": "pve/neutral",
+    "119": "rp/alliance",
+    "120": "rp/horde",
+    "121": "rp/neutral",
+    "123": "rp-pvp/alliance",
+    "124": "rp-pvp/horde",
+    "125": "rp-pvp/neutral"
+  },
+  "baseline": {
+    "_comentario": "Historial de WoWAuctions para no empezar de cero. Solo con su permiso (ver PUBLICAR.md); si no, enabled en false. Como todo, solo cuentan los últimos 30 días: al mes de fotos propias deja de usarse solo.",
+    "enabled": false,
+    "items": [
+      2770,
+      2771,
+      2775,
+      2772,
+      2776,
+      3858,
+      7911,
+      2840,
+      3576,
+      2841,
+      2842,
+      3575,
+      3577,
+      3859,
+      3860,
+      2934,
+      2318,
+      2319,
+      4234,
+      4304,
+      8170,
+      783,
+      4232,
+      4235,
+      8169,
+      8171,
+      2589,
+      2592,
+      4306,
+      4338,
+      14047
+    ]
+  },
+  "curseforge": {
+    "_comentario": "Un solo proyecto con las dos carpetas (WhenToSell y WhenToSell_Data). Flavor 'Forever', versión del juego 1.60.1.",
+    "game_version_ids": [],
+    "game_version_name": "1.60.1"
+  }
+}
